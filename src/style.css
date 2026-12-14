@@ -3,3 +3,45 @@
 @media(max-width:1050px){.main{padding:24px 25px;margin-left:220px}.sidebar{width:220px}.workout-layout{grid-template-columns:minmax(0,1fr) 235px}.hero-art{width:180px}}
 @media(max-width:780px){.sidebar{width:100%;height:62px;inset:auto 0 0;padding:6px 10px;flex-direction:row;justify-content:space-around;align-items:center}.brand,.side-label,.side-bottom{display:none}.nav{margin:0;padding:8px 13px;flex-direction:column;gap:3px;font-size:9px}.nav svg{width:18px;height:18px}.main{margin:0;padding:20px 15px 88px}.topbar h1{font-size:20px}.today-pill{font-size:9px}.hero{min-height:215px;padding:23px 20px}.hero h2{font-size:27px}.hero p{max-width:240px;font-size:10px}.hero-art{width:115px;opacity:.75}.hero-art>svg{width:80px}.orb-one{width:125px;height:125px}.orb-two{width:95px;height:95px}.art-caption{font-size:9px}.day-row{gap:5px}.day-chip{padding:10px 7px}.day-chip b{font-size:11px}.day-chip small{font-size:8px}.workout-layout{grid-template-columns:1fr}.right-column{display:grid;grid-template-columns:1fr 1fr}.timer-card{grid-row:span 2}.timer-ring{width:145px;height:145px}.timer-ring strong{font-size:29px}.tip-card,.mini-progress{padding:12px}.section-heading h2{font-size:18px}.exercise-head{padding:12px}.exercise-title b{font-size:11px}.notice{font-size:10px}.auth-fab{bottom:76px;right:12px}.auth-panel{bottom:130px;right:12px}}
 @media(max-width:430px){.right-column{grid-template-columns:1fr}.timer-card{grid-row:auto}.hero-art{display:none}.hero{min-height:200px}.day-chip small{display:none}.day-chip{text-align:center;align-items:center}.metric-grid{gap:7px}.metric-card{padding:11px}.metric-card strong{font-size:22px}.metric-card span{font-size:9px}.content-panel{padding:18px}.exercise-footer{gap:8px}.exercise-footer>span{font-size:8px}}
+
+
+/* Tema monocromático: negro como base y blanco como color principal */
+:root{color:#f5f5f5;background:#080808}
+body,.app-shell{background:#080808;color:#f5f5f5}
+.sidebar,.hero,.timer-card{background:#000;color:#fff}
+.brand-mark,.save-button,.auth-fab,.empty-state button{background:#fff;color:#000}
+.nav{color:#aaa}.nav.active{background:#242424;color:#fff}
+.side-label,.eyebrow{color:#999}
+.brand small,.sync-card small,.hero p,.hero-stats span,.timer-ring small{color:#aaa}
+.sync-card{border-color:#333;color:#fff}.sync-card b{color:#fff}
+.main{color:#f5f5f5}
+.topbar h1,.section-heading h2,.content-panel h2,.exercise-title b,.history-info b,.tip-card h3,.empty-state h3{color:#fff}
+.today-pill,.date-control,.day-chip,.exercise-card,.content-panel,.tip-card,.mini-progress,.metric-card,.auth-panel,.modal{background:#111;border-color:#303030;color:#f5f5f5}
+.today-pill,.date-control,.date-control input{color:#ddd}
+.day-chip{color:#fff}.day-chip>span,.day-chip small,.exercise-title span,.exercise-note,.muted,.metric-card span,.tip-card p,.history-info span,.empty-state{color:#999}
+.day-chip.selected{background:#252525;border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
+.day-chip.selected>span{color:#fff}
+.exercise-card.opened{border-color:#666}
+.exercise-number,.tip-icon,.history-date,.cardio-icon{background:#252525;color:#fff}
+.exercise-head{color:#fff}.exercise-head>svg,.remove-button{color:#aaa}
+.sets-header{color:#888}.set-row input,.auth-panel input,.modal input{background:#080808;border-color:#383838;color:#fff}
+.set-row input:focus{border-color:#fff}.set-done{background:#202020}
+.check-set{background:#111;border-color:#555}.check-set.checked{background:#fff;border-color:#fff;color:#000}
+.check-set.checked svg{color:#000}
+.exercise-footer,.history-item{border-color:#303030}
+.text-button,.history-weight{color:#fff}
+.add-exercise{border-color:#666;color:#fff;background:#111}
+.cardio-card{background:#1b1b1b;color:#fff}.cardio-card small{color:#aaa}.cardio-icon{background:#303030;color:#fff}
+.timer-top{color:#fff}.timer-top .eyebrow{color:#aaa}
+.timer-ring{border-color:#444;border-top-color:#fff}
+.timer-play{background:#fff;color:#000}.timer-reset{border-color:#555;color:#fff}
+.quick-times button{background:#292929;color:#eee}
+.progress-track{background:#333}.progress-track i,.bar{background:#fff}
+.count-pill{background:#252525;color:#fff}
+.metric-card div{color:#fff}.chart-bars{border-color:#333}
+.notice{background:#242424;color:#eee}.toast{background:#202020;color:#fff}
+.modal-backdrop{background:#000c}.auth-panel{box-shadow:0 15px 55px #000}
+footer{color:#777}footer span{color:#fff}
+.avatar{background:#292929;color:#fff}
+.orb{border-color:#555}.hero-art{color:#fff}.hero .eyebrow{color:#aaa}.hero h2 em{color:#fff}
+@media(max-width:780px){.sidebar{background:#000;border-top:1px solid #292929}}
