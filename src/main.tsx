@@ -47,10 +47,16 @@ const env=(import.meta as any).env;
 const supabase:SupabaseClient|null=env.VITE_SUPABASE_URL&&env.VITE_SUPABASE_ANON_KEY?createClient(env.VITE_SUPABASE_URL,env.VITE_SUPABASE_ANON_KEY):null;
 const todayKey=()=>new Date().toISOString().slice(0,10);
 const localKey='mi-entrenamiento-v1';
+const profilesKey='mi-entrenamiento-perfiles-v1';
+const profileStorageKey=(id:string)=>localKey+'-'+id;
 function App(){
  const [dayIndex,setDayIndex]=useState(Math.max(0,Math.min(4,(new Date().getDay()+6)%7)));
  const [date,setDate]=useState(todayKey());
  const [records,setRecords]=useState<Saved[]>([]);
+ const [profiles,setProfiles]=useState<{id:string,name:string}[]>([]);
+ const [profileId,setProfileId]=useState('');
+ const [profileDraft,setProfileDraft]=useState('');
+ const [showProfile,setShowProfile]=useState(false);
  const [user,setUser]=useState<any>(null);
  const [email,setEmail]=useState(''); const [password,setPassword]=useState('');
  const [authMode,setAuthMode]=useState<'login'|'signup'>('login');
@@ -63,13 +69,14 @@ function App(){
  const day=days[dayIndex];
  const isCloud=!!supabase&&!!user;
  useEffect(()=>{if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});},[]);
- useEffect(()=>{if(!supabase){const raw=localStorage.getItem(localKey);if(raw){try{setRecords(JSON.parse(raw))}catch{}}return}
+ useEffect(()=>{const savedProfiles=JSON.parse(localStorage.getItem(profilesKey)||'[]') as {id:string,name:string}[];setProfiles(savedProfiles);const active=localStorage.getItem('mi-entrenamiento-perfil-activo');if(active&&savedProfiles.some(p=>p.id===active)){setProfileId(active);const raw=localStorage.getItem(profileStorageKey(active));if(raw){try{setRecords(JSON.parse(raw))}catch{}}}else{const legacy=localStorage.getItem(localKey);if(legacy&&!savedProfiles.length){const id='perfil-'+Date.now();const first={id,name:'Mi perfil'};localStorage.setItem(profilesKey,JSON.stringify([first]));localStorage.setItem('mi-entrenamiento-perfil-activo',id);localStorage.setItem(profileStorageKey(id),legacy);setProfiles([first]);setProfileId(id);try{setRecords(JSON.parse(legacy))}catch{}}else setShowProfile(true)}
+  if(!supabase)return;
   supabase.auth.getSession().then(({data})=>setUser(data.session?.user??null));
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setUser(s?.user??null));
   return()=>subscription.unsubscribe();
  },[]);
  useEffect(()=>{if(!supabase||!user)return;supabase.from('training_sessions').select('*').order('training_date',{ascending:false}).limit(500).then(({data,error})=>{if(error)setMessage('No se pudo cargar la nube: '+error.message);else setRecords((data||[]) as Saved[])})},[user]);
- useEffect(()=>{if(!isCloud)localStorage.setItem(localKey,JSON.stringify(records))},[records,isCloud]);
+ useEffect(()=>{if(profileId&&!isCloud)localStorage.setItem(profileStorageKey(profileId),JSON.stringify(records))},[records,isCloud,profileId]);
  useEffect(()=>{if(!timerRunning)return;const id=window.setInterval(()=>setTimer(t=>{if(t<=1){setTimerRunning(false);return 0}return t-1}),1000);return()=>window.clearInterval(id)},[timerRunning]);
  const dayRecords=records.filter(r=>r.training_date===date&&r.day_key===day.key);
  const completed=dayRecords.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0);
@@ -83,6 +90,8 @@ function App(){
  const workoutDays=new Set(records.filter(r=>r.sets.some(s=>s.done)).map(r=>r.training_date)).size;
  const history=useMemo(()=>[...records].filter(r=>r.sets.some(s=>s.done)).sort((a,b)=>b.training_date.localeCompare(a.training_date)),[records]);
  const startRest=(seconds:number)=>{setTimer(seconds);setTimerRunning(true)};
+ const createProfile=()=>{const name=profileDraft.trim();if(!name)return;const id='perfil-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);const next=[...profiles,{id,name}];setProfiles(next);localStorage.setItem(profilesKey,JSON.stringify(next));localStorage.setItem('mi-entrenamiento-perfil-activo',id);setProfileId(id);setRecords([]);setProfileDraft('');setShowProfile(false)};
+ const changeProfile=(id:string)=>{localStorage.setItem('mi-entrenamiento-perfil-activo',id);setProfileId(id);const raw=localStorage.getItem(profileStorageKey(id));try{setRecords(raw?JSON.parse(raw):[])}catch{setRecords([])}setShowProfile(false);setTab('plan')};
  const addExercise=()=>{if(!custom.trim())return;const ex={name:custom.trim(),sets:3,reps:12,rest:60,note:'Ejercicio añadido por ti. Ajusta las series y la carga según tu objetivo.',group:'Personalizado'};day.exercises.push(ex);setCustom('');setShowAdd(false);setExpanded(ex.name)};
  const removeExercise=(name:string)=>{day.exercises=day.exercises.filter(e=>e.name!==name);setRecords(p=>p.filter(r=>!(r.training_date===date&&r.day_key===day.key&&r.exercise_name===name)));setExpanded(null)};
  const fmt=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
@@ -94,7 +103,7 @@ function App(){
    <button className={tab==='progress'?'nav active':'nav'} onClick={()=>setTab('progress')}><BarChart3/>Mi progreso</button>
    <div className="side-bottom"><div className="sync-card"><ShieldCheck size={18}/><div><b>{isCloud?'Datos sincronizados':'Modo dispositivo'}</b><small>{isCloud?'Tu cuenta está conectada':supabase?'Inicia sesión para sincronizar':'La nube requiere configuración'}</small></div></div>{user&&<button className="nav" onClick={signOut}><LogOut/>Cerrar sesión</button>}</div>
   </aside>
-  <main className="main"><header className="topbar"><div><span className="eyebrow">TU ESPACIO DE ENTRENAMIENTO</span><h1>{tab==='plan'?'Vamos a entrenar':tab==='history'?'Historial de actividad':'Seguimiento de progreso'}</h1></div><div className="top-actions"><span className="today-pill"><span className="live-dot"/>{new Date().toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'})}</span><div className="avatar"><UserRound size={19}/></div></div></header>
+  <main className="main"><header className="topbar"><div><span className="eyebrow">TU ESPACIO DE ENTRENAMIENTO</span><h1>{tab==='plan'?'Vamos a entrenar':tab==='history'?'Historial de actividad':'Seguimiento de progreso'}</h1></div><div className="top-actions"><span className="today-pill"><span className="live-dot"/>{new Date().toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'})}</span><button className="avatar" title="Cambiar perfil" onClick={()=>{setProfileDraft('');setShowProfile(true)}}><UserRound size={19}/></button></div></header>
   {!supabase&&<div className="notice"><ShieldCheck size={17}/><span>Modo local activo: tus registros quedan guardados en este celular. Para sincronizarlos con otros dispositivos, falta conectar Supabase.</span></div>}
   {message&&<div className="toast"><span>{message}</span><button onClick={()=>setMessage('')}><X size={16}/></button></div>}
   {tab==='plan'&&<><section className="hero"><div><span className="eyebrow light">PLAN SEMANAL · LUNES A VIERNES</span><h2>Un día a la vez.<br/><em>Un avance a la vez.</em></h2><p>Registra tus cargas, completa tus series y construye tu progreso.</p><div className="hero-stats"><div><b>{completed}<small> / {total}</small></b><span>Series completadas</span></div><div><b>{day.exercises.length}</b><span>Ejercicios del día</span></div></div></div><div className="hero-art"><div className="orb orb-one"/><div className="orb orb-two"/><Dumbbell size={112} strokeWidth={1.1}/><span className="art-caption">KEEP<br/>MOVING</span></div></section>
@@ -115,8 +124,9 @@ function App(){
   {tab==='progress'&&<section className="content-panel"><span className="eyebrow">CONSTANCIA QUE SE CONSTRUYE</span><h2>Tu progreso</h2><div className="metric-grid"><div className="metric-card"><div><Activity/></div><strong>{workoutDays}</strong><span>Días entrenados</span></div><div className="metric-card"><div><Check/></div><strong>{allDone}</strong><span>Series completadas</span></div><div className="metric-card"><div><Dumbbell/></div><strong>{records.length}</strong><span>Registros guardados</span></div></div><h3 className="subheading">Actividad reciente</h3>{history.length===0?<p className="muted">Completa y guarda tus primeras series para ver tu evolución.</p>:<div className="chart-bars">{history.slice(0,10).reverse().map((r,i)=><div className="bar-col" key={i}><div className="bar" style={{height:Math.max(12,r.sets.filter(s=>s.done).length*16)+'px'}}/><small>{new Date(r.training_date+'T12:00:00').toLocaleDateString('es-CO',{day:'2-digit',month:'short'})}</small></div>)}</div>}<p className="muted footnote">Los indicadores se calculan con los registros que guardes en la aplicación.</p></section>}
   <footer>MI ENTRENAMIENTO <span>·</span> HECHO PARA AVANZAR</footer>
   </main>
-  {!user&&<div className="auth-fab" onClick={()=>document.getElementById('auth-panel')?.classList.toggle('show')}><UserRound size={18}/><span>{supabase?'Iniciar sesión':'Sincronización'}</span></div>}
-  {!user&&<div id="auth-panel" className="auth-panel"><button className="modal-close" onClick={()=>document.getElementById('auth-panel')?.classList.remove('show')}><X/></button><span className="eyebrow">CUENTA PERSONAL</span><h3>{supabase?'Sincroniza tus entrenamientos':'Activa la sincronización'}</h3>{supabase?<form onSubmit={auth}><input type="email" required placeholder="Correo electrónico" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength={6} placeholder="Contraseña" value={password} onChange={e=>setPassword(e.target.value)}/><button className="save-button" disabled={authBusy}>{authBusy?'Un momento…':authMode==='login'?'Iniciar sesión':'Crear cuenta'}</button><button type="button" className="text-button" onClick={()=>setAuthMode(authMode==='login'?'signup':'login')}>{authMode==='login'?'Crear una cuenta':'Ya tengo cuenta'}</button></form>:<p>Para usar la misma cuenta en Android y iPhone, configura las variables de Supabase siguiendo el README del repositorio.</p>}</div>}
+  {showProfile&&<div className="modal-backdrop"><div className="modal profile-modal"><span className="eyebrow">PERFIL PERSONAL</span><h2>{profileId?'¿Quién va a entrenar?':'Crea tu perfil'}</h2><p className="profile-help">Cada persona tendrá sus propios entrenamientos y registros en este dispositivo.</p>{profiles.map(p=><button key={p.id} className="profile-choice" onClick={()=>changeProfile(p.id)}><UserRound size={17}/>{p.name}<ArrowRight size={16}/></button>)}<form onSubmit={e=>{e.preventDefault();createProfile()}}><label>Nombre de la persona<input autoFocus value={profileDraft} onChange={e=>setProfileDraft(e.target.value)} placeholder="Escribe tu nombre" maxLength={50}/></label><button className="save-button" type="submit" disabled={!profileDraft.trim()}><Plus size={17}/>Crear perfil</button></form></div></div>}
+  {!user&&supabase&&<div className="auth-fab" onClick={()=>document.getElementById('auth-panel')?.classList.toggle('show')}><UserRound size={18}/><span>Sincronizar</span></div>}
+  {!user&&supabase&&<div id="auth-panel" className="auth-panel"><button className="modal-close" onClick={()=>document.getElementById('auth-panel')?.classList.remove('show')}><X/></button><span className="eyebrow">CUENTA PERSONAL</span><h3>{supabase?'Sincroniza tus entrenamientos':'Activa la sincronización'}</h3>{supabase?<form onSubmit={auth}><input type="email" required placeholder="Correo electrónico" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength={6} placeholder="Contraseña" value={password} onChange={e=>setPassword(e.target.value)}/><button className="save-button" disabled={authBusy}>{authBusy?'Un momento…':authMode==='login'?'Iniciar sesión':'Crear cuenta'}</button><button type="button" className="text-button" onClick={()=>setAuthMode(authMode==='login'?'signup':'login')}>{authMode==='login'?'Crear una cuenta':'Ya tengo cuenta'}</button></form>:<p>Para usar la misma cuenta en Android y iPhone, configura las variables de Supabase siguiendo el README del repositorio.</p>}</div>}
  </div>
 }
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
