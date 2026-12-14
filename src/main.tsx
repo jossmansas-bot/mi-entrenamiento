@@ -62,7 +62,8 @@ function App(){
  const [showAdd,setShowAdd]=useState(false);
  const day=days[dayIndex];
  const isCloud=!!supabase&&!!user;
- useEffect(()=>{if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});},[]);\n useEffect(()=>{if(!supabase){const raw=localStorage.getItem(localKey);if(raw){try{setRecords(JSON.parse(raw))}catch{}}return}
+ useEffect(()=>{if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});},[]);
+ useEffect(()=>{if(!supabase){const raw=localStorage.getItem(localKey);if(raw){try{setRecords(JSON.parse(raw))}catch{}}return}
   supabase.auth.getSession().then(({data})=>setUser(data.session?.user??null));
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setUser(s?.user??null));
   return()=>subscription.unsubscribe();
