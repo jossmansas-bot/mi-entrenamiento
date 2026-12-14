@@ -45,3 +45,5 @@ footer{color:#777}footer span{color:#fff}
 .avatar{background:#292929;color:#fff}
 .orb{border-color:#555}.hero-art{color:#fff}.hero .eyebrow{color:#aaa}.hero h2 em{color:#fff}
 @media(max-width:780px){.sidebar{background:#000;border-top:1px solid #292929}}
+
+.profile-help{font-size:11px;line-height:1.5;color:#aaa;margin:0 0 15px}.profile-choice{width:100%;display:flex;align-items:center;gap:10px;padding:12px;margin:7px 0;border:1px solid #383838;border-radius:9px;background:#191919;color:#fff;text-align:left;font-size:12px}.profile-choice svg:last-child{margin-left:auto;color:#aaa}.profile-modal form{margin-top:15px}.profile-modal label{display:block;font-size:10px;color:#aaa;margin:15px 0 10px}.profile-modal label input{display:block;margin-top:7px}
